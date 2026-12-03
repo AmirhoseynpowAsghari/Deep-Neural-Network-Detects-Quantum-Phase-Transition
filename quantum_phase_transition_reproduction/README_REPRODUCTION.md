@@ -76,6 +76,26 @@ information — and this was tested rather than assumed:
   is erased by training (cosine 0.109). Every configuration tried sits near
   0.10, against ~1.0 for a paper-like coherent map.
 
+**Would a better ML algorithm match the paper?** Tested with seven learners on
+the same dataset (§5e):
+
+| variant | adjacent-class cos | accuracy | Γ̂(W_var) | GInv/paper |
+|---|---:|---:|---:|---:|
+| MLP, one-hot (paper) | 0.100 | 0.941 | 0.710 | 8.25 |
+| + label smoothing σ=1.5 | **0.938** | 0.492 | 0.267 | 0.18 |
+| + ordinal targets σ=8 | **0.992** | 0.163 | 0.238 | 0.10 |
+| mixup | 0.039 | 0.960 | 0.207 | 10.74 |
+| 1-D CNN head | 0.354 | 0.995 | 1.174 | **1.66** |
+| SGD + cosine | 0.149 | 0.470 | 1.335 | 0.05 |
+| strong W2-only decay | 0.036 | 0.960 | 0.816 | 0.12 |
+
+Smoothness priors **do** recover the paper-like coherent weight matrix
+(cosine 0.10 → 0.94–0.99), which confirms the root cause is one-hot targets on
+an *ordered* label space rather than the physics. But they collapse accuracy
+and the variance estimator, while the high-accuracy variants stay incoherent.
+No single learner hits coherence + accuracy + the published estimators
+together — the paper's result sits at a narrow operating point.
+
 **Why the discrepancy is plausible and is not hidden.** The paper does not
 state the learning rate, batch size, L2 coefficient, initialization or
 shuffling. The amplitude of `W⁽²⁾` — and therefore both observables — is set by

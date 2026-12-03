@@ -11,4 +11,5 @@ quantum_phase_transition_reproduction/checkpoints/*.pt
 quantum_phase_transition_reproduction/data/raw/*.npz
 quantum_phase_transition_reproduction/data/processed/*.npz
 quantum_phase_transition_reproduction/results/network_weights/*.npz
+quantum_phase_transition_reproduction/logs/*.json
 quantum_phase_transition_reproduction/logs/*.log
