@@ -1,0 +1,58 @@
+{
+  "tag": "baseline_test_dataset_000",
+  "experiment": "baseline_test",
+  "dataset_id": 0,
+  "paper": "Arai, Ohzeki, Tanaka, J. Phys. Soc. Jpn. 87, 033001 (2018); arXiv:1712.00371",
+  "physics": {
+    "J": 1.0,
+    "h": -0.001,
+    "beta": 50.0,
+    "L": 8,
+    "tau": 8,
+    "gamma_min": 0.1,
+    "gamma_max": 1.9,
+    "n_classes": 10,
+    "delta_gamma": 0.02
+  },
+  "sampling": {
+    "protocol": "independent_random",
+    "n_samples_per_class": 20,
+    "mc_steps_per_sample": 20,
+    "sweep_attempts": 1600,
+    "init": "random_infinite_temperature",
+    "record": "final_configuration_only",
+    "discard_initial_relaxation": false,
+    "descending_gamma_schedule": true,
+    "n_datasets": 1
+  },
+  "protocol_interpretation": "For each class k (descending Gamma), each of 100 samples starts from an independent infinite-temperature random configuration and is propagated for 100 Metropolis sweeps; only the final configuration is stored. No burn-in/thermalization is discarded. This is the primary interpretation of '100 MCS for each sample' and 'starting from the random initial configurations'.",
+  "n_configurations": 200,
+  "raw_shape": [
+    200,
+    8,
+    8
+  ],
+  "flattened_shape": [
+    200,
+    64
+  ],
+  "flatten_order": "Eq. (8): index = t*L + i (spatial index varies first)",
+  "class_definition": "Gamma_bar(k) = (2k-1)/N_class, k=1..N_class (Eq. 18)",
+  "label_convention": "zero-based class index k-1",
+  "generation_seconds": 0.24084973335266113,
+  "created_utc": "2026-12-02T19:20:15Z",
+  "seed": 20261202,
+  "sha256_spins": "3d64cb7a735894e2060ae6b81ba7f15f3f05c04869a3e6677b5493d42f84ea3d",
+  "sha256_flattened": "5744dc9db5a24932a459443434e8a3fa4df995e21cd786cd718132a5245f1e71",
+  "environment": {
+    "python": "3.11.2",
+    "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+    "hostname": "e2b.local",
+    "numpy": "2.4.6",
+    "numba": "0.68.1",
+    "torch": "2.15.0+cu132",
+    "torch_cuda_available": false
+  },
+  "raw_file": "data/raw/baseline_test_dataset_000.npz",
+  "flattened_file": "data/processed/baseline_test_dataset_000_flat.npz"
+}

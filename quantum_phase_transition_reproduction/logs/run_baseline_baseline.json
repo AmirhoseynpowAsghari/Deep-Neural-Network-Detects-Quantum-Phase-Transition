@@ -1,0 +1,74 @@
+{
+  "config": {
+    "experiment": "baseline",
+    "description": "Faithful baseline reproduction: one full-size nonequilibrium QMC dataset (100 classes x 100 configurations, 100 Metropolis sweeps per sample from independent random starts) and one MLP trained for 50 epochs.\n",
+    "seed": 20261202,
+    "physics": {
+      "J": 1.0,
+      "h": -0.001,
+      "beta": 50.0,
+      "L": 40,
+      "tau": 40,
+      "gamma_min": 0.01,
+      "gamma_max": 1.99,
+      "n_classes": 100,
+      "delta_gamma": 0.02
+    },
+    "sampling": {
+      "protocol": "independent_random",
+      "n_samples_per_class": 100,
+      "mc_steps_per_sample": 100,
+      "sweep_attempts": 1600,
+      "init": "random_infinite_temperature",
+      "record": "final_configuration_only",
+      "discard_initial_relaxation": false,
+      "descending_gamma_schedule": true,
+      "n_datasets": 1
+    },
+    "training": {
+      "input_size": 1600,
+      "hidden_size": 2000,
+      "output_size": 100,
+      "activation": "relu",
+      "epochs": 50,
+      "batch_size": 100,
+      "learning_rate": 0.001,
+      "adam_beta1": 0.9,
+      "adam_beta2": 0.999,
+      "adam_epsilon": 1e-08,
+      "l2_lambda": 0.0001,
+      "l2_on_bias": false,
+      "weight_init": "pytorch_default",
+      "bias_init": "pytorch_default",
+      "shuffle": true,
+      "precision": "float32",
+      "num_threads": 2,
+      "checkpoint_every": 10
+    },
+    "analysis": {
+      "fit_function": "a*tanh(b*(Gamma-Gamma_hat))+c",
+      "fit_multistart": true,
+      "n_bootstrap": 2000,
+      "ci_level": 0.95,
+      "theoretical_gamma_c": 1.0,
+      "reference_gamma_hat_wmean": 0.987,
+      "reference_gamma_hat_wvar": 0.9544
+    },
+    "output": {
+      "data_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "checkpoint_dir": "checkpoints",
+      "results_dir": "results",
+      "figures_dir": "figures",
+      "logs_dir": "logs"
+    },
+    "reduced_scale": false
+  },
+  "stages": {
+    "validation": {
+      "ok": true,
+      "seconds": 44.22548747062683
+    }
+  },
+  "timestamp": "2026-12-02T21:46:17Z"
+}
