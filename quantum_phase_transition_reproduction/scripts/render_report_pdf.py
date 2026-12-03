@@ -156,6 +156,10 @@ if __name__ == "__main__":
          "Extension. Estimated Γ̂ for every sensitivity variant."),
         ("figures/additional_validation/equilibrium_comparison.png",
          "Extension. Weight observables versus Monte Carlo chain length."),
+        ("figures/additional_validation/morphology_study.png",
+         "Diagnostic. Adjacent-class coherence, W_mean and W_var for five "
+         "network/input variants on the same dataset: tests of the "
+         "input-leakage and initialisation hypotheses."),
         ("figures/additional_validation/trotter_convergence.png",
          "Extension. Metropolis ⟨m²⟩ versus Trotter number against exact "
          "diagonalization."),

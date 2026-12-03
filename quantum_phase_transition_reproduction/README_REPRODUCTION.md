@@ -61,6 +61,21 @@ python scripts/build_final_report.py && python scripts/render_report_pdf.py
   repetitions and chain lengths of 500/2000 MCS were executed instead; every
   artifact states its own true count.
 
+**Can the published figures be matched exactly?** No, with the published
+information — and this was tested rather than assumed:
+
+* **Gauge test (§5c).** `W_mean` is linear in `W⁽²⁾` and `W_var` quadratic, so
+  `amp(W_var)/amp(W_mean)²` is invariant under `W⁽²⁾ → cW⁽²⁾`. Reproduced
+  `5.24×10²` versus published `5.19×10¹` — a factor **10.1×**. No overall
+  rescaling of the learned weights can reconcile the two figures.
+* **Morphology study (§5d).** Two candidate causes of the incoherent heat map
+  were tested on the same dataset and both were **refuted**: removing the
+  input-scale channel (which does carry Γ: the per-sample mean spread falls
+  from 0.568 to 0.100 across the scan) raises accuracy to 0.995 but leaves the
+  adjacent-class cosine at 0.096; seeding `W⁽²⁾` on a smooth `tanh(Γ−1)` ramp
+  is erased by training (cosine 0.109). Every configuration tried sits near
+  0.10, against ~1.0 for a paper-like coherent map.
+
 **Why the discrepancy is plausible and is not hidden.** The paper does not
 state the learning rate, batch size, L2 coefficient, initialization or
 shuffling. The amplitude of `W⁽²⁾` — and therefore both observables — is set by

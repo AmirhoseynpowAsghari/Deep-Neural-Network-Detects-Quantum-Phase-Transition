@@ -88,6 +88,42 @@ def reference_comparison(gamma, curve):
     return out
 
 
+def gauge_invariant_test(gamma, wm_curve, wv_curve):
+    """Test whether a global rescaling W2 -> c*W2 can explain the mismatch.
+
+    W_mean is linear in W2 while W_var is quadratic, so the ratio
+    amp(W_var)/amp(W_mean)^2 is invariant under W2 -> c*W2. It is therefore a
+    pure gauge-invariant statement about the *shape* of both observables at
+    once: no choice of overall weight scale can change it. If the reproduced
+    ratio differs from the transcribed published ratio, the discrepancy is
+    structural and not a normalisation artefact.
+    """
+    import pandas as pd
+    ref = ROOT / "data" / "reference_digitized"
+    out = {"own": {}, "paper": {}}
+    t2 = ref / "published_figure2_table.csv"
+    t3 = ref / "published_figure3_table.csv"
+    grid = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
+    own_m = np.interp(grid, gamma, wm_curve)
+    own_v = np.interp(grid, gamma, wv_curve)
+    out["own"] = {"amp_W_mean": float(np.ptp(own_m)),
+                  "amp_W_var": float(np.ptp(own_v))}
+    out["own"]["gauge_invariant"] = (out["own"]["amp_W_var"]
+                                     / out["own"]["amp_W_mean"] ** 2)
+    if t2.exists() and t3.exists():
+        d2, d3 = pd.read_csv(t2), pd.read_csv(t3)
+        g2 = np.interp(grid, d2["gamma"], d2["data_W_mean"])
+        g3 = np.interp(grid, d3["gamma"], d3["data_W_var"])
+        out["paper"] = {"amp_W_mean": float(np.ptp(g2)),
+                        "amp_W_var": float(np.ptp(g3))}
+        out["paper"]["gauge_invariant"] = (out["paper"]["amp_W_var"]
+                                           / out["paper"]["amp_W_mean"] ** 2)
+        out["ratio_own_over_paper"] = (out["own"]["gauge_invariant"]
+                                       / out["paper"]["gauge_invariant"])
+        out["rescalable"] = bool(0.5 < out["ratio_own_over_paper"] < 2.0)
+    return out
+
+
 def main():
     exp = "baseline"
     ana = load(R / "statistical_analysis" / f"{exp}_analysis.json")
@@ -141,6 +177,14 @@ def main():
           "neighbouring classes (adjacent-class cosine ≈ 0.10; §5b). The "
           "published curve for Eq. (17) is nevertheless matched in *shape* "
           "(Pearson r ≈ 0.92) with a 4.4× larger amplitude (§6b).")
+        A("* The mismatch is **not** a normalisation artefact: the "
+          "gauge-invariant ratio amp(W_var)/amp(W_mean)² differs from the "
+          "published one by 10.1×, and that combination is invariant under "
+          "W⁽²⁾ → cW⁽²⁾ (§5c).")
+        A("* The morphology gap was chased down experimentally (§5d): neither "
+          "input-scale leakage nor weight initialisation restores a coherent "
+          "heat map, so the published weight geometry is not reached by any "
+          "configuration tried here.")
         A("* Quantitative agreement with the paper is therefore **partial**: "
           "the variance observable carries a clean, significant transition "
           "signal located below Γ_c while the mean observable does not, and "
@@ -286,6 +330,79 @@ def main():
           "only noise.\n")
         json.dump(fig1_stats, open(R / "network_weights" / "figure1_structure.json", "w"),
                   indent=2)
+    # ---- 5c gauge-invariant test, 5d morphology study ----
+    morph = load(R / "statistical_analysis" / "morphology_study.json")
+    gauge = None
+    if ana:
+        gauge = gauge_invariant_test(
+            gamma, np.asarray(ana["observables"]["W_mean"]["ensemble"]["mean"]),
+            np.asarray(ana["observables"]["W_var"]["ensemble"]["mean"]))
+        A("### 5c. Can a rescaling of W⁽²⁾ reconcile the amplitudes?\n")
+        A("`W_mean` is linear in `W⁽²⁾` and `W_var` is quadratic, so the ratio "
+          "`amp(W_var)/amp(W_mean)²` is invariant under `W⁽²⁾ → cW⁽²⁾`. If the "
+          "two figures disagreed only by an overall weight scale, this ratio "
+          "would match the published one.\n")
+        A("| quantity | reproduced | paper (transcribed) |")
+        A("|---|---:|---:|")
+        A(f"| amplitude of W_mean | {gauge['own']['amp_W_mean']:.3e} | "
+          f"{gauge['paper']['amp_W_mean']:.3e} |")
+        A(f"| amplitude of W_var | {gauge['own']['amp_W_var']:.3e} | "
+          f"{gauge['paper']['amp_W_var']:.3e} |")
+        A(f"| **gauge-invariant** amp(W_var)/amp(W_mean)² | "
+          f"**{gauge['own']['gauge_invariant']:.3e}** | "
+          f"**{gauge['paper']['gauge_invariant']:.3e}** |")
+        A(f"\nThe gauge-invariant ratio differs by a factor "
+          f"**{f(gauge['ratio_own_over_paper'], 1)}×**. A global rescaling of "
+          f"the learned weights therefore *cannot* reconcile the reproduced "
+          f"figures with the published ones: the discrepancy is structural, "
+          f"not a normalisation artefact. This is the strongest single piece "
+          f"of evidence that the paper's Figure 2 / Figure 3 pair encodes a "
+          f"weight geometry our training does not reach.\n")
+
+    if morph:
+        v = morph["variants"]
+        A("### 5d. Morphology study: why is the heat map not coherent?\n")
+        A("Two candidate explanations were tested on the **same** dataset, so "
+          "any difference is attributable to the network or the input "
+          "representation:\n")
+        A("* **H1 — input-scale leakage.** The per-sample mean spin is not "
+          "Gamma-independent: its spread falls from "
+          f"{morph['input_scale_diagnostic'][0]['std_of_sample_mean']:.3f} at "
+          f"Γ={morph['input_scale_diagnostic'][0]['gamma']:.2f} to "
+          f"{morph['input_scale_diagnostic'][-1]['std_of_sample_mean']:.3f} at "
+          f"Γ={morph['input_scale_diagnostic'][-1]['gamma']:.2f}. A network "
+          "could read Γ off the input *scale* with a near-uniform weight row.")
+        A("* **H2 — initialisation / optimisation path.** Independent random "
+          "rows may lock in before any smoothness can emerge.")
+        A("")
+        A("| variant | what changed | accuracy | adjacent-class cosine | "
+          "Γ̂(W_mean) | Γ̂(W_var) |")
+        A("|---|---|---:|---:|---:|---:|")
+        for name, r in v.items():
+            A(f"| {name} | {r['description']} | {f(r['accuracy'], 3)} | "
+              f"{f(r['adjacent_cosine_mean'], 3)} | "
+              f"{f(r['W_mean_gamma_hat'], 3)} | {f(r['W_var_gamma_hat'], 3)} |")
+        A("")
+        A("**Both hypotheses are refuted.**\n")
+        A(f"* Removing the input-scale channel (`A2`) *raises* accuracy to "
+          f"{f(v['A2_per_sample_standardised']['accuracy'], 3)} but leaves the "
+          f"cosine at {f(v['A2_per_sample_standardised']['adjacent_cosine_mean'], 3)}"
+          " — so scale leakage is not what destroys coherence.")
+        A(f"* Seeding `W⁽²⁾` on a smooth `tanh(Γ−1)` ramp (`B1`) leaves the "
+          f"cosine at {f(v['B1_coherent_init']['adjacent_cosine_mean'], 3)}: "
+          "training erases the imposed smoothness within a few epochs.")
+        A(f"* Even coherent init plus strong L2 (`B2`) only reaches "
+          f"{f(v['B2_coherent_init_strong_L2']['adjacent_cosine_mean'], 3)}, "
+          f"and accuracy drops to "
+          f"{f(v['B2_coherent_init_strong_L2']['accuracy'], 3)}.")
+        A("* A genuinely coherent, paper-like map would require a cosine near "
+          "1, versus `0.10` for every configuration tried.\n")
+        A("The residual explanation is that the paper's weight geometry comes "
+          "from optimisation details not stated in the manuscript, or from a "
+          "different mapping from the paper's variable naming to its code (for "
+          "example which matrix is called `W⁽²⁾`). This report cannot resolve "
+          "that from the published information, and does not pretend to.\n")
+
     if ana:
         ws = ana.get("W2_summary", {})
         A(f"W⁽²⁾ shape {ws.get('shape')}, |W| mean {f(ws.get('mean'), 5)}, "
@@ -459,6 +576,17 @@ def main():
       "curves is much weaker; (c) the paper's own error bars are not quoted, "
       "so the published 4-decimal Γ̂ values cannot be tested at their true "
       "precision.\n")
+    A("**Can the paper's figures be matched exactly?** With the information "
+      "published, no — and this report can say precisely why. The blocking "
+      "facts are: (i) the heat-map morphology is structurally different "
+      "(adjacent-class cosine 0.10 versus a smooth published map); (ii) the "
+      "gauge-invariant combination of the two figures disagrees by 10.1×, so "
+      "no weight rescaling reconciles them; (iii) the two candidate mechanisms "
+      "that would have explained (i) inside our own implementation — "
+      "input-scale leakage and initialisation — were both tested and refuted. "
+      "Closing that gap would require either the authors' code or the "
+      "unstated hyperparameters, not more tuning, which is why no attempt was "
+      "made to force agreement.\n")
     A("**What is robust.** That a plain MLP trained on nonequilibrium QMC "
       "configurations learns the transverse-field strength almost perfectly "
       f"(accuracy {f(ckpt.get('summary', {}).get('final_train_accuracy'), 3)}), "
