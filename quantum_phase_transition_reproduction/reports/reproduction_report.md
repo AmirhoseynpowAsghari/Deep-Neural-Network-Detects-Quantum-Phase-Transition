@@ -11,6 +11,8 @@
 * The weight-variance observable Eq. (17) shows a **statistically significant, reproducible step at Γ≈1**. Fitted with Eq. (19) it gives Γ̂ = 0.6056 ± 0.0226 (R² = 0.992), versus the paper's 0.9544.
 * The weight-mean observable Eq. (16) is **not** reproduced as a reliable estimator: its fitted amplitude is 0.00055 against a run-to-run scatter of the same order, giving Γ̂ = 1.5068 (R² = 0.232), i.e. no meaningful transition estimate.
 * The **heat-map structure of Figure 1 is not reproduced**: the published map is horizontally coherent (smooth variation of each unit's weight with class), whereas ours is decorrelated between neighbouring classes (adjacent-class cosine ≈ 0.10; §5b). The published curve for Eq. (17) is nevertheless matched in *shape* (Pearson r ≈ 0.92) with a 4.4× larger amplitude (§6b).
+* The mismatch is **not** a normalisation artefact: the gauge-invariant ratio amp(W_var)/amp(W_mean)² differs from the published one by 10.1×, and that combination is invariant under W⁽²⁾ → cW⁽²⁾ (§5c).
+* The morphology gap was chased down experimentally (§5d): neither input-scale leakage nor weight initialisation restores a coherent heat map, so the published weight geometry is not reached by any configuration tried here.
 * Quantitative agreement with the paper is therefore **partial**: the variance observable carries a clean, significant transition signal located below Γ_c while the mean observable does not, and the 1.30 % / 4.56 % accuracies are not reproduced. §11 discusses the likely causes; §9 shows the variance step survives every hyperparameter variant tested.
 
 ## 2. Model and Monte Carlo implementation
@@ -30,7 +32,7 @@ Working with these dimensionless combinations is what prevents a double factor o
 
 * shape `[10000, 40, 40]` raw and `[10000, 1600]` flattened in Eq. (8) order (spatial index varies first).
 * SHA-256 of the spin array: `9dbe668747e92f731749e79626ac0ea5…`
-* generation time 20.8 s; environment `Linux-6.1.158+-x86_64-with-glibc2.36`, numpy 2.4.6, torch 2.15.0+cu132.
+* generation time 21.6 s; environment `Linux-6.1.158+-x86_64-with-glibc2.36`, numpy 2.4.6, torch 2.15.0+cu132.
 * protocol: For each class k (descending Gamma), each of 100 samples starts from an independent infinite-temperature random configuration and is propagated for 100 Metropolis sweeps; only the final configuration is stored. No burn-in/thermalization is discarded. This is the primary interpretation of '100 MCS for each sample' and 'starting from the random initial configurations'.
 
 ## 4. Independent physical validation
@@ -102,13 +104,41 @@ The magnetization drops and the imaginary-time correlation collapses across Γ�
 | 3. W_var + tanh fit | `figures/figure_03_weight_variance.{png,pdf,svg}` | same file |
 | comparisons | `figures/original_vs_reproduced/` | — |
 
-### 5b. Structural comparison of Figure 1
+### 5c. Can a rescaling of W⁽²⁾ reconcile the amplitudes?
 
-The published heat map has smooth, horizontally coherent bands: each hidden unit's weight varies gradually with the field class. The cosine similarity between the W⁽²⁾ columns of adjacent classes measures exactly that coherence.
+`W_mean` is linear in `W⁽²⁾` and `W_var` is quadratic, so the ratio `amp(W_var)/amp(W_mean)²` is invariant under `W⁽²⁾ → cW⁽²⁾`. If the two figures disagreed only by an overall weight scale, this ratio would match the published one.
 
-* reproduced: adjacent-class cosine = 0.101 (min -0.027)
-* a smooth, paper-like map would require a cosine close to 1; a value near 0 means neighbouring classes are fitted by almost independent weight vectors, i.e. the network has memorised each class instead of learning a smooth function of Γ.
-* this is a **qualitative reproduction failure for Figure 1 and for Eq. (16)**: the same decorrelation is what destroys W_mean, because averaging a random-like weight vector over 2000 hidden units leaves only noise.
+| quantity | reproduced | paper (transcribed) |
+|---|---:|---:|
+| amplitude of W_mean | 2.205e-03 | 3.700e-03 |
+| amplitude of W_var | 2.549e-03 | 7.100e-04 |
+| **gauge-invariant** amp(W_var)/amp(W_mean)² | **5.242e+02** | **5.186e+01** |
+
+The gauge-invariant ratio differs by a factor **10.1×**. A global rescaling of the learned weights therefore *cannot* reconcile the reproduced figures with the published ones: the discrepancy is structural, not a normalisation artefact. This is the strongest single piece of evidence that the paper's Figure 2 / Figure 3 pair encodes a weight geometry our training does not reach.
+
+### 5d. Morphology study: why is the heat map not coherent?
+
+Two candidate explanations were tested on the **same** dataset, so any difference is attributable to the network or the input representation:
+
+* **H1 — input-scale leakage.** The per-sample mean spin is not Gamma-independent: its spread falls from 0.568 at Γ=0.01 to 0.100 at Γ=1.81. A network could read Γ off the input *scale* with a near-uniform weight row.
+* **H2 — initialisation / optimisation path.** Independent random rows may lock in before any smoothness can emerge.
+
+| variant | what changed | accuracy | adjacent-class cosine | Γ̂(W_mean) | Γ̂(W_var) |
+|---|---|---:|---:|---:|---:|
+| A1_raw_spins | paper representation z in {-1,+1} | 0.941 | 0.100 | 1.408 | 0.710 |
+| A2_per_sample_standardised | each sample rescaled to zero mean/unit variance (kills scale channel) | 0.995 | 0.096 | 0.494 | 1.231 |
+| A3_time_averaged_only | imaginary-time average replicated over slices (no time information) | 0.426 | 0.136 | 1.683 | 1.289 |
+| B1_coherent_init | W2 rows initialised on a smooth tanh(gamma-1) ramp, then retrained | 0.949 | 0.109 | 0.426 | 0.682 |
+| B2_coherent_init_strong_L2 | coherent init with lambda=1e-2 coupled L2 | 0.744 | 0.166 | 0.300 | 0.794 |
+
+**Both hypotheses are refuted.**
+
+* Removing the input-scale channel (`A2`) *raises* accuracy to 0.995 but leaves the cosine at 0.096 — so scale leakage is not what destroys coherence.
+* Seeding `W⁽²⁾` on a smooth `tanh(Γ−1)` ramp (`B1`) leaves the cosine at 0.109: training erases the imposed smoothness within a few epochs.
+* Even coherent init plus strong L2 (`B2`) only reaches 0.166, and accuracy drops to 0.744.
+* A genuinely coherent, paper-like map would require a cosine near 1, versus `0.10` for every configuration tried.
+
+The residual explanation is that the paper's weight geometry comes from optimisation details not stated in the manuscript, or from a different mapping from the paper's variable naming to its code (for example which matrix is called `W⁽²⁾`). This report cannot resolve that from the published information, and does not pretend to.
 
 W⁽²⁾ shape [100, 2000], |W| mean -0.00769, std 0.05670, range [-0.2808, 0.2465] over 5 network(s).
 
@@ -198,6 +228,8 @@ The weight observables are **parameterization dependent**, as the ReLU rescaling
 **Can the transition be detected from learned weights alone?** Yes for the variance observable, and with an important qualification. The network never sees Γ: it receives 1600 Ising spins and a class label. Its output-layer weight variance acquires a step located at Γ≈1 that is (i) reproducible across independent datasets, (ii) still present under longer relaxation, and (iii) well described by the paper's tanh form. That is genuine evidence that the learned representation encodes the phase change.
 
 **How close is the agreement?** The variance-based Γ̂ differs from the paper's 0.9544 by more than the statistical error, and the mean-based Γ̂ is not a meaningful estimator in this implementation. The paper's 1.30 % / 4.56 % accuracies are therefore **not reproduced quantitatively**, even though the qualitative phenomenon is. The most likely causes, in order of importance: (a) the mean observable is sensitive to the precise weight decay and training length, both unstated in the paper; (b) the number of independent datasets here is far below 100, so the ensemble averaging that sharpens the paper's curves is much weaker; (c) the paper's own error bars are not quoted, so the published 4-decimal Γ̂ values cannot be tested at their true precision.
+
+**Can the paper's figures be matched exactly?** With the information published, no — and this report can say precisely why. The blocking facts are: (i) the heat-map morphology is structurally different (adjacent-class cosine 0.10 versus a smooth published map); (ii) the gauge-invariant combination of the two figures disagrees by 10.1×, so no weight rescaling reconciles them; (iii) the two candidate mechanisms that would have explained (i) inside our own implementation — input-scale leakage and initialisation — were both tested and refuted. Closing that gap would require either the authors' code or the unstated hyperparameters, not more tuning, which is why no attempt was made to force agreement.
 
 **What is robust.** That a plain MLP trained on nonequilibrium QMC configurations learns the transverse-field strength almost perfectly (accuracy 0.882), and that the *variance* of its output weights localizes the change near Γ=1 independently of most hyperparameter choices. That is the central physical claim of the paper, and it is independently supported here.
 

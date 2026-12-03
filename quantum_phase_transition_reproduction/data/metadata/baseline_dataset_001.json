@@ -23,7 +23,7 @@
     "record": "final_configuration_only",
     "discard_initial_relaxation": false,
     "descending_gamma_schedule": true,
-    "n_datasets": 5
+    "n_datasets": 2
   },
   "protocol_interpretation": "For each class k (descending Gamma), each of 100 samples starts from an independent infinite-temperature random configuration and is propagated for 100 Metropolis sweeps; only the final configuration is stored. No burn-in/thermalization is discarded. This is the primary interpretation of '100 MCS for each sample' and 'starting from the random initial configurations'.",
   "n_configurations": 10000,
@@ -39,8 +39,8 @@
   "flatten_order": "Eq. (8): index = t*L + i (spatial index varies first)",
   "class_definition": "Gamma_bar(k) = (2k-1)/N_class, k=1..N_class (Eq. 18)",
   "label_convention": "zero-based class index k-1",
-  "generation_seconds": 20.66383457183838,
-  "created_utc": "2026-12-02T19:31:23Z",
+  "generation_seconds": 20.74256134033203,
+  "created_utc": "2026-12-03T07:45:57Z",
   "seed": 20261202,
   "sha256_spins": "51b599e77e3b19ba111c7a4c8bce2b046e21414512c6d4dad73fa19188c4133f",
   "sha256_flattened": "56a55ebf4012b2a0aeb70c7b702cf812612aac2fec93cee7f42c38050d4a07ff",

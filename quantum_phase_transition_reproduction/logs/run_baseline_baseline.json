@@ -23,7 +23,7 @@
       "record": "final_configuration_only",
       "discard_initial_relaxation": false,
       "descending_gamma_schedule": true,
-      "n_datasets": 1
+      "n_datasets": 2
     },
     "training": {
       "input_size": 1600,
@@ -65,10 +65,14 @@
     "reduced_scale": false
   },
   "stages": {
-    "validation": {
+    "data": {
       "ok": true,
-      "seconds": 44.22548747062683
+      "seconds": 42.385467767715454
+    },
+    "train": {
+      "ok": true,
+      "seconds": 1844.505440711975
     }
   },
-  "timestamp": "2026-12-02T21:46:17Z"
+  "timestamp": "2026-12-03T08:16:41Z"
 }
