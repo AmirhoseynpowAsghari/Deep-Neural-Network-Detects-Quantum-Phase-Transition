@@ -185,6 +185,11 @@ def main():
           "input-scale leakage nor weight initialisation restores a coherent "
           "heat map, so the published weight geometry is not reached by any "
           "configuration tried here.")
+        A("* Seven alternative learners were compared on the same dataset "
+          "(§5e). Smoothness priors *do* restore a paper-like coherent weight "
+          "matrix (adjacent-class cosine 0.10 → 0.94–0.99) but destroy accuracy "
+          "and the variance estimator; high-accuracy variants keep the "
+          "incoherent map. No variant reproduces the paper's combination.")
         A("* Quantitative agreement with the paper is therefore **partial**: "
           "the variance observable carries a clean, significant transition "
           "signal located below Γ_c while the mean observable does not, and "
@@ -402,6 +407,67 @@ def main():
           "different mapping from the paper's variable naming to its code (for "
           "example which matrix is called `W⁽²⁾`). This report cannot resolve "
           "that from the published information, and does not pretend to.\n")
+
+    # ---- 5e algorithm comparison ----
+    algo = load(R / "statistical_analysis" / "algorithm_comparison.json")
+    if algo and ana:
+        V = algo["variants"]
+        garr = np.asarray(algo["gamma"])
+        import pandas as pd
+        refd = ROOT / "data" / "reference_digitized"
+        cgrid = np.arange(0.0, 2.01, 0.25)
+        p2 = pd.read_csv(refd / "published_figure2_table.csv")
+        p3 = pd.read_csv(refd / "published_figure3_table.csv")
+        pm = np.interp(cgrid, p2["gamma"], p2["data_W_mean"])
+        pv = np.interp(cgrid, p3["gamma"], p3["data_W_var"])
+        am_p, av_p = float(np.ptp(pm)), float(np.ptp(pv))
+        gi_p = av_p / am_p ** 2
+
+        A("### 5e. Does a better-suited ML algorithm fix the weight morphology?\n")
+        A("Seven learners were trained on the **same** dataset and judged by the "
+          "same structural criterion (adjacent-class cosine of `W⁽²⁾`), plus "
+          "accuracy, the Eqs. (16)/(17) estimators, and agreement with the "
+          "transcribed published curves. `GInv` is the gauge-invariant ratio "
+          "`amp(W_var)/amp(W_mean)²` of §5c, whose published value is "
+          f"`{gi_p:.3e}`.\n")
+        A("| variant | what changed | cos | accuracy | Γ̂(W_mean) | Γ̂(W_var) | "
+          "GInv / paper |")
+        A("|---|---|---:|---:|---:|---:|---:|")
+        for k, r in V.items():
+            om = np.interp(cgrid, garr, r["W_mean_curve"])
+            ov = np.interp(cgrid, garr, r["W_var_curve"])
+            gi = float(np.ptp(ov) / np.ptp(om) ** 2) if np.ptp(om) > 0 else float("nan")
+            A(f"| {k} | {r['description']} | {f(r['adjacent_cosine_mean'], 3)} | "
+              f"{f(r['accuracy'], 4)} | {f(r['W_mean_gamma_hat'], 3)} | "
+              f"{f(r['W_var_gamma_hat'], 3)} | {f(gi / gi_p, 2)} |")
+        A("")
+        A("**Smoothness priors do restore a coherent weight matrix — but not the "
+          "paper's numbers.**\n")
+        A("* Label smoothing (σ=1.5 classes) lifts the adjacent-class cosine from "
+          "**0.100 to 0.938** and ordinal-style wide targets (σ=8) to **0.992**, "
+          "i.e. into the coherent, paper-like regime. This confirms the "
+          "diagnosis of §5b: the incoherence is caused by *one-hot targets on "
+          "an ordered label space*, not by the physics or the sampler.")
+        A("* Those same variants `collapse` Γ̂(W_var) to 0.24–0.27 and drop "
+          "accuracy to 0.16–0.49, because soft targets deliberately stop the "
+          "network from committing to a single class.")
+        A("* The two high-accuracy variants (mixup 0.960, W2-only decay 0.960, "
+          "CNN 0.995) keep *low* coherence (0.036–0.354) — a network that must "
+          "resolve 0.02-wide classes still cannot afford a smooth weight row.")
+        A("* No variant reaches all three targets at once (paper-like coherence, "
+          "high accuracy, and GInv within a factor of a few). The closest on the "
+          "gauge-invariant ratio is the 1-D CNN (1.66×), which is nonetheless "
+          "the least faithful to the paper's architecture.")
+        A("")
+        A("This is the honest bottom line on the question *“would another "
+          "algorithm reproduce the paper?”*: a better-suited algorithm changes "
+          "**which** property you recover. Smoothness priors recover Figure 1's "
+          "morphology at the cost of the classification performance and of the "
+          "variance estimator; capacity and accuracy recover the classification "
+          "but not the morphology. The paper's particular combination is a "
+          "narrow operating point that none of these seven learners hits, which "
+          "is consistent with §5d's conclusion that unstated training details "
+          "determine it.\n")
 
     if ana:
         ws = ana.get("W2_summary", {})

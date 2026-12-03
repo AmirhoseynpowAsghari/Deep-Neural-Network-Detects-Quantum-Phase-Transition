@@ -160,6 +160,10 @@ if __name__ == "__main__":
          "Diagnostic. Adjacent-class coherence, W_mean and W_var for five "
          "network/input variants on the same dataset: tests of the "
          "input-leakage and initialisation hypotheses."),
+        ("figures/additional_validation/algorithm_comparison.png",
+         "Comparison of seven learners on the same dataset. Smoothness priors "
+         "restore the paper-like coherent weight matrix, high-accuracy variants "
+         "do not."),
         ("figures/additional_validation/trotter_convergence.png",
          "Extension. Metropolis ⟨m²⟩ versus Trotter number against exact "
          "diagonalization."),

@@ -13,6 +13,7 @@
 * The **heat-map structure of Figure 1 is not reproduced**: the published map is horizontally coherent (smooth variation of each unit's weight with class), whereas ours is decorrelated between neighbouring classes (adjacent-class cosine ≈ 0.10; §5b). The published curve for Eq. (17) is nevertheless matched in *shape* (Pearson r ≈ 0.92) with a 4.4× larger amplitude (§6b).
 * The mismatch is **not** a normalisation artefact: the gauge-invariant ratio amp(W_var)/amp(W_mean)² differs from the published one by 10.1×, and that combination is invariant under W⁽²⁾ → cW⁽²⁾ (§5c).
 * The morphology gap was chased down experimentally (§5d): neither input-scale leakage nor weight initialisation restores a coherent heat map, so the published weight geometry is not reached by any configuration tried here.
+* Seven alternative learners were compared on the same dataset (§5e). Smoothness priors *do* restore a paper-like coherent weight matrix (adjacent-class cosine 0.10 → 0.94–0.99) but destroy accuracy and the variance estimator; high-accuracy variants keep the incoherent map. No variant reproduces the paper's combination.
 * Quantitative agreement with the paper is therefore **partial**: the variance observable carries a clean, significant transition signal located below Γ_c while the mean observable does not, and the 1.30 % / 4.56 % accuracies are not reproduced. §11 discusses the likely causes; §9 shows the variance step survives every hyperparameter variant tested.
 
 ## 2. Model and Monte Carlo implementation
@@ -139,6 +140,29 @@ Two candidate explanations were tested on the **same** dataset, so any differenc
 * A genuinely coherent, paper-like map would require a cosine near 1, versus `0.10` for every configuration tried.
 
 The residual explanation is that the paper's weight geometry comes from optimisation details not stated in the manuscript, or from a different mapping from the paper's variable naming to its code (for example which matrix is called `W⁽²⁾`). This report cannot resolve that from the published information, and does not pretend to.
+
+### 5e. Does a better-suited ML algorithm fix the weight morphology?
+
+Seven learners were trained on the **same** dataset and judged by the same structural criterion (adjacent-class cosine of `W⁽²⁾`), plus accuracy, the Eqs. (16)/(17) estimators, and agreement with the transcribed published curves. `GInv` is the gauge-invariant ratio `amp(W_var)/amp(W_mean)²` of §5c, whose published value is `5.186e+01`.
+
+| variant | what changed | cos | accuracy | Γ̂(W_mean) | Γ̂(W_var) | GInv / paper |
+|---|---|---:|---:|---:|---:|---:|
+| baseline_mlp | paper network, one-hot cross-entropy | 0.100 | 0.9408 | 1.408 | 0.710 | 8.25 |
+| label_smoothing | Gaussian soft targets over neighbouring classes (sigma=1.5) | 0.938 | 0.4918 | 1.509 | 0.267 | 0.18 |
+| ordinal_soft | wide Gaussian targets (sigma=8), near-ordinal formulation | 0.992 | 0.1629 | 0.622 | 0.238 | 0.10 |
+| mixup | mixup interpolation of samples and targets | 0.039 | 0.9603 | 1.276 | 0.207 | 10.74 |
+| cnn1d | conv encoder on the (tau,L) lattice with the same 100-class head | 0.354 | 0.9948 | 1.135 | 1.174 | 1.66 |
+| sgd_cosine | SGD + momentum with cosine annealing | 0.149 | 0.4703 | 0.821 | 1.335 | 0.05 |
+| w2_only_decay | Adam with strong decay on the output layer only (lambda=0.1) | 0.036 | 0.9598 | 0.935 | 0.816 | 0.12 |
+
+**Smoothness priors do restore a coherent weight matrix — but not the paper's numbers.**
+
+* Label smoothing (σ=1.5 classes) lifts the adjacent-class cosine from **0.100 to 0.938** and ordinal-style wide targets (σ=8) to **0.992**, i.e. into the coherent, paper-like regime. This confirms the diagnosis of §5b: the incoherence is caused by *one-hot targets on an ordered label space*, not by the physics or the sampler.
+* Those same variants `collapse` Γ̂(W_var) to 0.24–0.27 and drop accuracy to 0.16–0.49, because soft targets deliberately stop the network from committing to a single class.
+* The two high-accuracy variants (mixup 0.960, W2-only decay 0.960, CNN 0.995) keep *low* coherence (0.036–0.354) — a network that must resolve 0.02-wide classes still cannot afford a smooth weight row.
+* No variant reaches all three targets at once (paper-like coherence, high accuracy, and GInv within a factor of a few). The closest on the gauge-invariant ratio is the 1-D CNN (1.66×), which is nonetheless the least faithful to the paper's architecture.
+
+This is the honest bottom line on the question *“would another algorithm reproduce the paper?”*: a better-suited algorithm changes **which** property you recover. Smoothness priors recover Figure 1's morphology at the cost of the classification performance and of the variance estimator; capacity and accuracy recover the classification but not the morphology. The paper's particular combination is a narrow operating point that none of these seven learners hits, which is consistent with §5d's conclusion that unstated training details determine it.
 
 W⁽²⁾ shape [100, 2000], |W| mean -0.00769, std 0.05670, range [-0.2808, 0.2465] over 5 network(s).
 
