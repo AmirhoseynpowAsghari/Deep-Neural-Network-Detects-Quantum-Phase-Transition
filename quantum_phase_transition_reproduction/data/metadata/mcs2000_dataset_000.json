@@ -1,0 +1,58 @@
+{
+  "tag": "mcs2000_dataset_000",
+  "experiment": "mcs2000",
+  "dataset_id": 0,
+  "paper": "Arai, Ohzeki, Tanaka, J. Phys. Soc. Jpn. 87, 033001 (2018); arXiv:1712.00371",
+  "physics": {
+    "J": 1.0,
+    "h": -0.001,
+    "beta": 50.0,
+    "L": 40,
+    "tau": 40,
+    "gamma_min": 0.01,
+    "gamma_max": 1.99,
+    "n_classes": 100,
+    "delta_gamma": 0.02
+  },
+  "sampling": {
+    "protocol": "independent_random",
+    "n_samples_per_class": 100,
+    "mc_steps_per_sample": 2000,
+    "sweep_attempts": 1600,
+    "init": "random_infinite_temperature",
+    "record": "final_configuration_only",
+    "discard_initial_relaxation": false,
+    "descending_gamma_schedule": true,
+    "n_datasets": 2
+  },
+  "protocol_interpretation": "For each class k (descending Gamma), each of 100 samples starts from an independent infinite-temperature random configuration and is propagated for 100 Metropolis sweeps; only the final configuration is stored. No burn-in/thermalization is discarded. This is the primary interpretation of '100 MCS for each sample' and 'starting from the random initial configurations'.",
+  "n_configurations": 10000,
+  "raw_shape": [
+    10000,
+    40,
+    40
+  ],
+  "flattened_shape": [
+    10000,
+    1600
+  ],
+  "flatten_order": "Eq. (8): index = t*L + i (spatial index varies first)",
+  "class_definition": "Gamma_bar(k) = (2k-1)/N_class, k=1..N_class (Eq. 18)",
+  "label_convention": "zero-based class index k-1",
+  "generation_seconds": 372.2316515445709,
+  "created_utc": "2026-12-02T20:33:39Z",
+  "seed": 20261203,
+  "sha256_spins": "2502bce8aadec539b48c12c842adb609a2d0d0b9c8c963e9fdf3160af2505686",
+  "sha256_flattened": "92cac0031d6d4de4e57725dc8b8906ddcfdb4560040c218de6c93cb4d57927c1",
+  "environment": {
+    "python": "3.11.2",
+    "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+    "hostname": "e2b.local",
+    "numpy": "2.4.6",
+    "numba": "0.68.1",
+    "torch": "2.15.0+cu132",
+    "torch_cuda_available": false
+  },
+  "raw_file": "data/raw/mcs2000_dataset_000.npz",
+  "flattened_file": "data/processed/mcs2000_dataset_000_flat.npz"
+}

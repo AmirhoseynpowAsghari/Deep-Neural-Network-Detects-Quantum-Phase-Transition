@@ -1,0 +1,6 @@
+Quantity,Original paper,Reproduced result,Absolute deviation,Relative deviation (%),Uncertainty,Status
+Theoretical critical point Gamma_c,1.0,,,,,exact (input)
+Critical point from W_mean,0.987,1.5068004884231394,0.5198004884231394,52.66468980984189,0.1333317272773161,differs from paper (>3 sigma)
+Critical point from W_var,0.9544,0.6055817346332489,0.3488182653667511,36.548435180925296,0.022588343887027292,differs from paper (>3 sigma)
+Relative error from W_mean (%),1.3,50.68004884231394,49.38004884231394,3798.46529556261,,computed
+Relative error from W_var (%),4.56,39.44182653667511,34.881826536675106,764.9523363305946,,computed
