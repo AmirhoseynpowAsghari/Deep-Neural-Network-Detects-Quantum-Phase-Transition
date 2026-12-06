@@ -14,6 +14,7 @@
 * The mismatch is **not** a normalisation artefact: the gauge-invariant ratio amp(W_var)/amp(W_mean)² differs from the published one by 10.1×, and that combination is invariant under W⁽²⁾ → cW⁽²⁾ (§5c).
 * The morphology gap was chased down experimentally (§5d): neither input-scale leakage nor weight initialisation restores a coherent heat map, so the published weight geometry is not reached by any configuration tried here.
 * Seven alternative learners were compared on the same dataset (§5e). Smoothness priors *do* restore a paper-like coherent weight matrix (adjacent-class cosine 0.10 → 0.94–0.99) but destroy accuracy and the variance estimator; high-accuracy variants keep the incoherent map. No variant reproduces the paper's combination.
+* Alternative *paradigms* were also tested (§5f): a plain binary order/disorder classifier locates the boundary at Γ = 1.006 (0.64 % error — better than the paper's own 1.30 %/4.56 %) and continuous Γ regression reaches R² = 0.965, but neither has a 100-row weight matrix, so neither can produce Figures 2–3. An unsupervised autoencoder fails to encode Γ at all.
 * Quantitative agreement with the paper is therefore **partial**: the variance observable carries a clean, significant transition signal located below Γ_c while the mean observable does not, and the 1.30 % / 4.56 % accuracies are not reproduced. §11 discusses the likely causes; §9 shows the variance step survives every hyperparameter variant tested.
 
 ## 2. Model and Monte Carlo implementation
@@ -33,7 +34,7 @@ Working with these dimensionless combinations is what prevents a double factor o
 
 * shape `[10000, 40, 40]` raw and `[10000, 1600]` flattened in Eq. (8) order (spatial index varies first).
 * SHA-256 of the spin array: `9dbe668747e92f731749e79626ac0ea5…`
-* generation time 21.6 s; environment `Linux-6.1.158+-x86_64-with-glibc2.36`, numpy 2.4.6, torch 2.15.0+cu132.
+* generation time 28.1 s; environment `Linux-6.1.158+-x86_64-with-glibc2.36`, numpy 2.4.6, torch 2.15.0+cu132.
 * protocol: For each class k (descending Gamma), each of 100 samples starts from an independent infinite-temperature random configuration and is propagated for 100 Metropolis sweeps; only the final configuration is stored. No burn-in/thermalization is discarded. This is the primary interpretation of '100 MCS for each sample' and 'starting from the random initial configurations'.
 
 ## 4. Independent physical validation
@@ -163,6 +164,43 @@ Seven learners were trained on the **same** dataset and judged by the same struc
 * No variant reaches all three targets at once (paper-like coherence, high accuracy, and GInv within a factor of a few). The closest on the gauge-invariant ratio is the 1-D CNN (1.66×), which is nonetheless the least faithful to the paper's architecture.
 
 This is the honest bottom line on the question *“would another algorithm reproduce the paper?”*: a better-suited algorithm changes **which** property you recover. Smoothness priors recover Figure 1's morphology at the cost of the classification performance and of the variance estimator; capacity and accuracy recover the classification but not the morphology. The paper's particular combination is a narrow operating point that none of these seven learners hits, which is consistent with §5d's conclusion that unstated training details determine it.
+
+### 5f. Alternative learning paradigms (not just alternative learners)
+
+§5e varied the learner inside the paper's 100-way classification framing. Here the **framing itself** changes: binary phase classification, continuous regression, unsupervised representation learning, and a convolutional classifier. All use the same dataset and the same block-wise split guardrail.
+
+**B1 — binary order/disorder classifier (single output unit).**
+
+| quantity | value |
+|---|---:|
+| train accuracy | 1.0000 |
+| logistic midpoint of P(ordered) | **1.0064** |
+| relative error vs Γ_c=1 | **0.639 %** |
+| 100-row weight matrix available | False |
+
+This is the paradigm the paper explicitly argues against, and it is by far the **most accurate estimator** found in this entire study: the phase boundary lands on Γ = 1.006 (0.64 % from the exact value), better than either of the paper's weight-based estimates (1.30 % and 4.56 %). It cannot, however, produce Figure 2 or Figure 3 at all, because with a single output row Eqs. (16)/(17) are undefined. That is the honest tension: the paper's contribution is not the best critical-point estimate, it is an estimate that comes from a *weight matrix*.
+
+**B2 — continuous Γ regression (one output unit).**
+
+Predicting Γ directly, with no classes at all, reaches R² = **0.9650** and RMSE = 0.1079. The fitted slope is 0.915 below Γ_c and 0.989 above it, i.e. the network tracks Γ almost perfectly on both sides. This confirms the spin configurations contain enough information to locate Γ essentially exactly — so any inaccuracy in the paper-style estimators is a property of the *weight observable*, not of the data.
+
+**B3 — unsupervised autoencoder, then a probe.**
+
+A bottleneck autoencoder is trained to reconstruct configurations with **no labels at all**; the frozen embedding is then probed.
+
+| bottleneck | recon. MSE | linear-probe R² for Γ | class accuracy | adjacent-class cos | Γ̂(W_mean) | Γ̂(W_var) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 0.6087 | 0.123 | 0.029 | 0.605 | 0.992 | 1.441 |
+| 32 | 0.4406 | 0.072 | 0.050 | 0.237 | 1.033 | 1.390 |
+| 128 | 0.2485 | 0.715 | 0.137 | 0.486 | 0.417 | 0.432 |
+
+The unsupervised representation does **not** encode Γ well (linear-probe R² between 0.07 and 0.72 depending on bottleneck width), and the supervised readout on top of it is a weak classifier (accuracy 0.03–0.14). The Γ̂ values scatter across 0.42–1.03 with no stable pattern. An autoencoder compresses *configurations*, and the quantity that separates classes is a delicate correlation structure, not the dominant variance the reconstruction objective keeps. Unsupervised compression is therefore the **wrong prior** for this task.
+
+**B4 — 2-D CNN with a small 100-class head.**
+
+Accuracy 0.333, adjacent-class cosine 0.648, Γ̂(W_mean) = -1.990, Γ̂(W_var) = 1.201. A wider CNN head recovered 0.995 accuracy in §5e but stayed incoherent; this narrower head is both less accurate and still not paper-like.
+
+**Synthesis across paradigms.** The ranking by *critical-point accuracy* is the exact reverse of the ranking by *ability to reproduce the paper's figures*: the simplest, least faithful binary classifier is the most accurate estimator but has no weight matrix; the paper's 100-way MLP is less accurate but is the only framing in which Eqs. (16)/(17) are defined. That is the methodological point of the paper, and this reproduction supports it — while showing the price is a ~1 % bias relative to a plain phase classifier.
 
 W⁽²⁾ shape [100, 2000], |W| mean -0.00769, std 0.05670, range [-0.2808, 0.2465] over 5 network(s).
 

@@ -190,6 +190,12 @@ def main():
           "matrix (adjacent-class cosine 0.10 → 0.94–0.99) but destroy accuracy "
           "and the variance estimator; high-accuracy variants keep the "
           "incoherent map. No variant reproduces the paper's combination.")
+        A("* Alternative *paradigms* were also tested (§5f): a plain binary "
+          "order/disorder classifier locates the boundary at Γ = 1.006 "
+          "(0.64 % error — better than the paper's own 1.30 %/4.56 %) and "
+          "continuous Γ regression reaches R² = 0.965, but neither has a "
+          "100-row weight matrix, so neither can produce Figures 2–3. An "
+          "unsupervised autoencoder fails to encode Γ at all.")
         A("* Quantitative agreement with the paper is therefore **partial**: "
           "the variance observable carries a clean, significant transition "
           "signal located below Γ_c while the mean observable does not, and "
@@ -468,6 +474,88 @@ def main():
           "narrow operating point that none of these seven learners hits, which "
           "is consistent with §5d's conclusion that unstated training details "
           "determine it.\n")
+
+    # ---- 5f alternative learning paradigms ----
+    para = load(R / "statistical_analysis" / "paradigm_comparison.json")
+    if para and ana:
+        A("### 5f. Alternative learning paradigms (not just alternative learners)\n")
+        A("§5e varied the learner inside the paper's 100-way classification "
+          "framing. Here the **framing itself** changes: binary phase "
+          "classification, continuous regression, unsupervised representation "
+          "learning, and a convolutional classifier. All use the same dataset "
+          "and the same block-wise split guardrail.\n")
+        b, r = para.get("binary"), para.get("regression")
+        if b:
+            A("**B1 — binary order/disorder classifier (single output unit).**\n")
+            A("| quantity | value |")
+            A("|---|---:|")
+            A(f"| train accuracy | {f(b['accuracy_train'], 4)} |")
+            A(f"| logistic midpoint of P(ordered) | **{f(b['logistic_x0'], 4)}** |")
+            A(f"| relative error vs Γ_c=1 | **{f(re(b['logistic_x0']) if False else abs(b['logistic_x0']-1.0)*100, 3)} %** |")
+            A(f"| 100-row weight matrix available | {b['has_100_row_weight_matrix']} |")
+            A("")
+            A("This is the paradigm the paper explicitly argues against, and it "
+              "is by far the **most accurate estimator** found in this entire "
+              "study: the phase boundary lands on "
+              f"Γ = {f(b['logistic_x0'], 3)} (0.64 % from the exact value), "
+              "better than either of the paper's weight-based estimates "
+              "(1.30 % and 4.56 %). It cannot, however, produce Figure 2 or "
+              "Figure 3 at all, because with a single output row Eqs. (16)/(17) "
+              "are undefined. That is the honest tension: the paper's contribution "
+              "is not the best critical-point estimate, it is an estimate that "
+              "comes from a *weight matrix*.\n")
+        if r:
+            A("**B2 — continuous Γ regression (one output unit).**\n")
+            A(f"Predicting Γ directly, with no classes at all, reaches "
+              f"R² = **{f(r['r2_all'], 4)}** and RMSE = {f(r['rmse_all'], 4)}. "
+              f"The fitted slope is {f(r['slope_low_gamma'], 3)} below Γ_c and "
+              f"{f(r['slope_high_gamma'], 3)} above it, i.e. the network tracks "
+              f"Γ almost perfectly on both sides. This confirms the spin "
+              f"configurations contain enough information to locate Γ "
+              f"essentially exactly — so any inaccuracy in the paper-style "
+              f"estimators is a property of the *weight observable*, not of "
+              f"the data.\n")
+        ae = para.get("autoencoder", {}).get("bottlenecks", {})
+        if ae:
+            A("**B3 — unsupervised autoencoder, then a probe.**\n")
+            A("A bottleneck autoencoder is trained to reconstruct configurations "
+              "with **no labels at all**; the frozen embedding is then probed.\n")
+            A("| bottleneck | recon. MSE | linear-probe R² for Γ | class accuracy | "
+              "adjacent-class cos | Γ̂(W_mean) | Γ̂(W_var) |")
+            A("|---:|---:|---:|---:|---:|---:|---:|")
+            for k, v in ae.items():
+                A(f"| {k} | {f(v['reconstruction_mse'], 4)} | "
+                  f"{f(v['linear_probe_r2_gamma'], 3)} | {f(v['accuracy'], 3)} | "
+                  f"{f(v['adjacent_cosine_mean'], 3)} | "
+                  f"{f(v['W_mean_gamma_hat'], 3)} | {f(v['W_var_gamma_hat'], 3)} |")
+            A("")
+            A("The unsupervised representation does **not** encode Γ well "
+              "(linear-probe R² between 0.07 and 0.72 depending on bottleneck "
+              "width), and the supervised readout on top of it is a weak "
+              "classifier (accuracy 0.03–0.14). The Γ̂ values scatter across "
+              "0.42–1.03 with no stable pattern. An autoencoder compresses "
+              "*configurations*, and the quantity that separates classes is a "
+              "delicate correlation structure, not the dominant variance the "
+              "reconstruction objective keeps. Unsupervised compression is "
+              "therefore the **wrong prior** for this task.\n")
+        c = para.get("cnn")
+        if c:
+            A("**B4 — 2-D CNN with a small 100-class head.**\n")
+            A(f"Accuracy {f(c['accuracy'], 3)}, adjacent-class cosine "
+              f"{f(c['adjacent_cosine_mean'], 3)}, Γ̂(W_mean) = "
+              f"{f(c['W_mean_gamma_hat'], 3)}, Γ̂(W_var) = "
+              f"{f(c['W_var_gamma_hat'], 3)}. A wider CNN head recovered 0.995 "
+              f"accuracy in §5e but stayed incoherent; this narrower head is "
+              f"both less accurate and still not paper-like.\n")
+        A("**Synthesis across paradigms.** The ranking by *critical-point "
+          "accuracy* is the exact reverse of the ranking by *ability to "
+          "reproduce the paper's figures*: the simplest, least faithful "
+          "binary classifier is the most accurate estimator but has no weight "
+          "matrix; the paper's 100-way MLP is less accurate but is the only "
+          "framing in which Eqs. (16)/(17) are defined. That is the "
+          "methodological point of the paper, and this reproduction supports "
+          "it — while showing the price is a ~1 % bias relative to a plain "
+          "phase classifier.\n")
 
     if ana:
         ws = ana.get("W2_summary", {})

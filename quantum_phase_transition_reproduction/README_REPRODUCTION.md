@@ -96,6 +96,30 @@ and the variance estimator, while the high-accuracy variants stay incoherent.
 No single learner hits coherence + accuracy + the published estimators
 together — the paper's result sits at a narrow operating point.
 
+**Would a different ML *paradigm* match the paper?** Also tested (§5f) — not
+just different learners, but different framings:
+
+| paradigm | result | has W⁽²⁾? |
+|---|---|---|
+| binary order/disorder classifier | boundary Γ = **1.006** (0.64 % error) | no |
+| continuous Γ regression | R² = **0.965**, RMSE 0.108 | no |
+| unsupervised autoencoder + probe | probe R² 0.07–0.72, acc 0.03–0.14 | yes (weak) |
+| 2-D CNN, 100-class head | acc 0.33, incoherent map | yes |
+| **paper: 100-way MLP** | acc 0.94, coherent-ish map | **yes** |
+
+The ranking by *critical-point accuracy* is the **reverse** of the ranking by
+*ability to reproduce Figures 2–3*: the plain binary classifier is the most
+accurate estimator in the whole study (0.64 %, better than the paper's own
+1.30 %/4.56 %) but has a single output row, so Eqs. (16)/(17) are undefined.
+Continuous regression is likewise excellent but produces no weight matrix.
+The unsupervised autoencoder — the paradigm most often proposed for this kind
+of problem — fails outright: it compresses configurations, not the correlation
+structure that carries Γ.
+
+This supports the paper's methodological point (a *weight matrix* estimate is
+the contribution, not the best possible Γ estimate) while quantifying its
+price: about a 1 % bias relative to a plain phase classifier.
+
 **Why the discrepancy is plausible and is not hidden.** The paper does not
 state the learning rate, batch size, L2 coefficient, initialization or
 shuffling. The amplitude of `W⁽²⁾` — and therefore both observables — is set by
