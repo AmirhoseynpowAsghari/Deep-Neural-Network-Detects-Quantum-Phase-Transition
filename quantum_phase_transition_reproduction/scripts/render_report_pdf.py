@@ -160,6 +160,9 @@ if __name__ == "__main__":
          "Diagnostic. Adjacent-class coherence, W_mean and W_var for five "
          "network/input variants on the same dataset: tests of the "
          "input-leakage and initialisation hypotheses."),
+        ("figures/additional_validation/paradigm_comparison.png",
+         "Alternative learning paradigms: binary phase classifier, continuous "
+         "Gamma regression, unsupervised autoencoder probing, and a 2-D CNN."),
         ("figures/additional_validation/algorithm_comparison.png",
          "Comparison of seven learners on the same dataset. Smoothness priors "
          "restore the paper-like coherent weight matrix, high-accuracy variants "
